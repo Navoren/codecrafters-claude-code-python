@@ -98,6 +98,19 @@ def main():
                         "content": content,
                     })
 
+                elif function_name == "Write":
+                    file_path = function_args["file_path"]
+                    content = function_args["content"]
+
+                    with open(file_path, "w") as f:
+                        f.write(content)
+
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": "File written successfully"
+                    })          
+
             continue
 
         print(message.content)
