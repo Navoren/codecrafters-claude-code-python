@@ -7,6 +7,12 @@ from openai import OpenAI
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
 
+is_local = os.getenv("local", "false").lower == "true"
+
+if is_local:
+    MODEL = "z-ai/glm-4.5-air:free"
+else:
+    MODEL = "anthropic/claude-haiku-4.5"
 
 def main():
     p = argparse.ArgumentParser()
@@ -19,7 +25,7 @@ def main():
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
     chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
+        model=MODEL,
         messages=[{"role": "user", "content": args.p}],
     )
 
@@ -30,7 +36,7 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    # print(chat.choices[0].message.content)
+    print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
