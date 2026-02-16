@@ -19,16 +19,8 @@ def main():
     p.add_argument("-p", required=True)
     args = p.parse_args()
 
-    if not API_KEY:
-        raise RuntimeError("OPENROUTER_API_KEY is not set")
-
-    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-
-    chat = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": args.p}],
-        tools=[
-            {
+    toolsConifg = [
+        {
                 "type": "function",
                 "function": {
                     "name": "Read",
@@ -44,8 +36,18 @@ def main():
                             "required": ["file_path"]
                         }
                     }
-            }  
-        ]
+            }
+    ]
+
+    if not API_KEY:
+        raise RuntimeError("OPENROUTER_API_KEY is not set")
+
+    client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+
+    chat = client.chat.completions.create(
+        model=MODEL,
+        messages=[{"role": "user", "content": args.p}],
+        tools=toolsConifg
     )
 
     if not chat.choices or len(chat.choices) == 0:
