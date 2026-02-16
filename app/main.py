@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 
 from openai import OpenAI
 
@@ -58,6 +59,23 @@ def main():
                     }
                     }
                 }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                    "type": "string",
+                    "description": "The command to execute"
+                    }
+                }
+                }
+            }
         }
     ]
 
@@ -109,7 +127,35 @@ def main():
                         "role": "tool",
                         "tool_call_id": tool_call.id,
                         "content": "File written successfully"
-                    })          
+                    })
+
+                elif function_name == "Bash":
+                    command = function_args["command"]
+
+                    try:
+                        result = subprocess.run(
+                            command,
+                            shell=True,
+                            capture_output=True,
+                            text=True,
+                            cwd=os.getcwd(),
+                        )
+
+                        output = result.stdout + result.stderr
+
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": output.strip() if output.strip() else "Command executed successfully"
+                        })
+
+                    except Exception as e:
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": f"Error executing command: {str(e)}"
+                        })
+            
 
             continue
 
