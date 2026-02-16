@@ -22,22 +22,22 @@ def main():
 
     toolsConifg = [
         {
-                "type": "function",
-                "function": {
-                    "name": "Read",
-                    "description": "Read and return the contents of a file",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "file_path": {
-                                "type": "string",
-                                "description": "The path to the file to read"
-                                }
-                            },
-                            "required": ["file_path"]
-                        }
+            "type": "function",
+            "function": {
+                "name": "Read",
+                "description": "Read and return the contents of a file",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "file_path": {
+                            "type": "string",
+                            "description": "The path to the file to read"
+                            }
+                        },
+                        "required": ["file_path"]
                     }
-            }
+                }
+        }
     ]
 
     if not API_KEY:
@@ -45,25 +45,34 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
-    chat = client.chat.completions.create(
-        model=MODEL,
-        messages=[{"role": "user", "content": args.p}],
-        tools=toolsConifg,
-    )
+    messages = [{"role": "user", "content": args.p}]
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
-    
-    if chat.choices[0].message.tool_calls:
-        for tool_call in chat.choices[0].message.tool_calls:
-            if tool_call.function.name == "Read":
-                func_args = json.loads(tool_call.function.arguments)
-                file_path = func_args["file_path"]
-                with open(file_path, "r") as f:
-                    content = f.read()
-                print(content)
-    else:
-        print(chat.choices[0].message.content)            
+    while True:
+        chat = client.chat.completions.create(
+            model=MODEL,
+            messages=messages,
+            tools=toolsConifg,
+        )
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+        
+        message = chat.choices[0].message
+        messages.append(message)
+        
+        if message.tool_calls:
+            for tool_call in message.tool_calls:
+                        fn = tool_call.function
+                        function = fn.name
+                        args = json.loads(fn.arguments)
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": tool_call.id,
+                            "content": TOOLS[function](**args),
+                        })
+            if chat.choices[0].finish_reason == "stop":
+                 break
+        print(message.content)         
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
