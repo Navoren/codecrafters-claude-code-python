@@ -54,25 +54,34 @@ def main():
             tools=toolsConifg,
         )
 
-        if not chat.choices or len(chat.choices) == 0:
+        if not chat.choices:
             raise RuntimeError("no choices in response")
-        
+
         message = chat.choices[0].message
         messages.append(message)
-        
+
         if message.tool_calls:
             for tool_call in message.tool_calls:
-                        fn = tool_call.function
-                        function = fn.name
-                        args = json.loads(fn.arguments)
-                        messages.append({
-                            "role": "tool",
-                            "tool_call_id": tool_call.id,
-                            "content": TOOLS[function](**args),
-                        })
-            if chat.choices[0].finish_reason == "stop":
-                 break
-        print(message.content)         
+                fn = tool_call.function
+                function_name = fn.name
+                function_args = json.loads(fn.arguments)
+
+                if function_name == "Read":
+                    file_path = function_args["file_path"]
+                    with open(file_path, "r") as f:
+                        content = f.read()
+
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": content,
+                    })
+
+            continue
+
+        print(message.content)
+        break
+    
 
     print("Logs from your program will appear here!", file=sys.stderr)
 
